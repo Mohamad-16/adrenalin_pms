@@ -156,7 +156,7 @@
                 <div class="table-body" *ngFor="let item of [
                   {description: element.accordionBody.successMeasure || '-'},
                   {description: element.accordionBody.successMeasureDetails || '-'},
-                  {description: element.accordionBody.startDate || '-'},
+                  {description: element.accordionBody.startDate | date:'dd-MMM-yyyy' || '-'},
                   {description: element.accordionBody.BSCPerspective || '-'},
                   {description: element.accordionBody.target || '-'},
                   {description: element.accordionBody.targetType || '-'}
@@ -184,7 +184,7 @@
                 <div class="table-body" *ngFor="let item of [
                   {description: element.accordionBody.successMeasure || '-'},
                   {description: element.accordionBody.successMeasureDetails || '-'},
-                  {description: element.accordionBody.startDate || '-'},
+                  {description: element.accordionBody.startDate | date:'dd-MMM-yyyy' || '-'},
                   {description: element.accordionBody.BSCPerspective || '-'},
                   {description: element.accordionBody.target || '-'},
                 ]; last as isLast;" [class.end-not-border]="!isLast">
@@ -254,7 +254,7 @@
                   <div class="table-row-four-col">
                     <div class="table-body" *ngFor="let item of [
                       {description: element.accordionBody.milestoneData.M1Date || '-'},
-                      {description: element.accordionBody.milestoneData.M1CompletedDate || '-'},
+                      {description: element.accordionBody.milestoneData.M1CompletedDate | date:'dd-MMM-yyyy' || '-'},
                       {description: element.accordionBody.milestoneData.M1Status || '-'},
                       {description: 'radioBtn'}
                     ]; last as isLast;" [class.end-not-border]="!isLast">
@@ -301,7 +301,7 @@
                   <div class="table-row-four-col">
                     <div class="table-body" *ngFor="let item of [
                       {description: element.accordionBody.milestoneData.M3Date || '-'},
-                      {description: element.accordionBody.milestoneData.M3CompletedDate || '-'},
+                      {description: element.accordionBody.milestoneData.M3CompletedDate | date:'dd-MMM-yyyy' || '-'},
                       {description: element.accordionBody.milestoneData.M3Status || '-'},
                       {description: 'radioBtn'}
                     ]; last as isLast;" [class.end-not-border]="!isLast">
@@ -348,7 +348,7 @@
                   <div class="table-row-four-col">
                     <div class="table-body" *ngFor="let item of [
                       {description: element.accordionBody.milestoneData.M2Date || '-'},
-                      {description: element.accordionBody.milestoneData.M2CompletedDate || '-'},
+                      {description: element.accordionBody.milestoneData.M2CompletedDate | date:'dd-MMM-yyyy' || '-'},
                       {description: element.accordionBody.milestoneData.M2Status || '-'},
                       {description: 'radioBtn'}
                     ]; last as isLast;" [class.end-not-border]="!isLast">
