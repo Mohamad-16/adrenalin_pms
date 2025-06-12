@@ -1,0 +1,190 @@
+<div class="dashboard-content">
+    <div class="dashboard-container">
+      <div class="header-nav">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item">Performance management - Overview</li>
+        </ol>
+        <div class="user-selector">
+          <mat-form-field class="aes-input-search" appearance="outline">
+            <input
+              matInput
+              [formControl]="employeeCtrl"
+              [matAutocomplete]="auto"
+              placeholder="Employee Name / Code"
+              (focus)="openAutocomplete()"
+              autocomplete="off"
+            />
+            <mat-autocomplete
+              #auto="matAutocomplete"
+              (optionSelected)="onOptionSelected($event)">
+              <ng-container *ngIf="filteredEmployees | async as employees">
+                <ng-container *ngIf="(employees.length ?? 0) > 0; else noResults">
+                  <mat-option *ngFor="let option of employees" [value]="option.code">
+                    {{ option.name }} ({{ option.code }})
+                  </mat-option>
+                </ng-container>
+              </ng-container>
+              <ng-template #noResults>
+                <mat-option disabled>No results found</mat-option>
+              </ng-template>
+            </mat-autocomplete>
+          </mat-form-field>
+        </div>
+      </div>
+  
+      <div class="appraisal-header-container">
+        <h1>Performance review</h1>
+        <AeSDropDownList
+          [DataSource]="dropdownOptions"
+          [TextField]="'label'"
+          [ValueField]="'value'"
+          [Value]="selectedValue"
+          (ValueChange)="selectedValue = $event"
+          [placeholder]="'Select option'"
+          class="borderless-dropdown"
+        ></AeSDropDownList>
+        <h4 class="mid-review-title">PEAK 2025 - PEAK 2025_Mid Review</h4>
+      </div>
+  
+      <div class="profile-section">
+        <div class="profile-info">
+          <img class="profile-pic" src="../../../assets/images/avatar.svg" alt="Profile" />
+          <div>
+            <div class="profile-name">Shekhar Singh <span class="bar-line"></span> <span class="profile-details">IND1234444<span class="bar-line"></span> UX Designer <span class="bar-line"></span> M1-A</span></div>
+            <div class="approver-link-container">
+              <a href="#" class="approver-link">Know your Approver</a>
+            </div>
+          </div>
+        </div>
+      </div>
+  
+      <div class="review-card">
+        <div class="review-title-container">
+          <span class="review-type">Mid Review</span>
+          <span class="review-title-status">Pending self review</span>
+        </div>
+        <div class="review-period">01 Jan - 31 Mar</div>
+      </div>
+  
+      <div class="tab-bar-track">
+        <span
+        class="custom-ink-bar"
+        [ngStyle]="{
+          left: inkBarLeft + 'px',
+          width: inkBarWidth + 'px'
+        }"
+      ></span>
+        <mat-tab-group #tabGroup [(selectedIndex)]="selectedIndex" (selectedTabChange)="onTabChange($event.index)">
+          <mat-tab *ngFor="let tab of tabs; let i = index">
+            <ng-template mat-tab-label>
+              <span class="tab-label" [ngClass]="{ 'active': selectedIndex === i }" *ngIf="!tab.hide">
+                {{ tab.label }}
+                <span
+                  *ngIf="tab.count > 0"
+                  class="badge"
+                  [ngClass]="{ 'active-badge': selectedIndex === i }">
+                  {{ tab.count < 10 ? '0' + tab.count : tab.count }}
+                </span>
+              </span>
+            </ng-template>
+            <div class="table-container">
+              <ng-container *ngIf="selectedIndex === 0">
+                <app-aestable
+                  [columnsConfig]="columnsMidReview"
+                  [dataList]="dataListMidReview"
+                  [allowedFormats]="['image/*', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']"
+                  [isAttach]="isAttach"
+                  (fileSelected)="onFileSelected($event)"
+                  (inputValueChange)="onInputValueChange($event)"
+                  class="scroll-area"
+                ></app-aestable>
+              </ng-container>
+            </div>
+            <ng-container *ngIf="selectedIndex === 2">
+              <div class="dynamic-input-container scroll-area">
+                  <mat-expansion-panel *ngFor="let section of columnsDynamicInputMonthly.accordion; let i = index" #expPanel [expanded]="true">
+                    <mat-expansion-panel-header class="dynamic-input-header">
+                      <mat-panel-title>
+                        <button
+                          class="round-arrow-btn"
+                          (click)="togglePanel(expPanel, $event)"
+                          style="margin-right: 8px;"
+                          type="button"
+                        >
+                          <mat-icon>
+                            {{ expPanel.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+                          </mat-icon>
+                        </button>
+                        {{ section.heading }}
+                      </mat-panel-title>
+                    </mat-expansion-panel-header>
+                    <div class="dynamic-input-fields" style="display: flex; flex-direction: column; gap: 16px;margin-bottom: 2px;">
+                      <ng-container *ngFor="let field of getFields(section.fields)">
+                        <ng-container [ngSwitch]="field.type">
+                          <AeSTextBox
+                            *ngSwitchCase="'input'"
+                            [Value]="field.value"
+                            [MLMKey]="field.label"
+                            [placeholder]="field.label"
+                            [MaxLength]="1000"
+                            class="aes-textbox"
+                            (ValueChange)="field.value = $event"
+                          ></AeSTextBox>
+                          <AeSDropDownList
+                            *ngSwitchCase="'dropdown'"
+                            [Value]="field.value"
+                            [MLMKey]="field.label"
+                            [placeholder]="field.label"
+                            [DataSource]="dropdownFields"
+                            [TextField]="'label'"
+                            [ValueField]="'value'"
+                            class="aes-dropdown-approval"
+                          ></AeSDropDownList>
+                          <ng-container *ngSwitchCase="'radio'">
+                            <span class="radio-text-label">{{field.label}}</span>
+                            <mat-radio-group [(ngModel)]="field.value">
+                              <mat-radio-button [value]="option.value" *ngFor="let option of field.list">{{option.label}}</mat-radio-button>
+                            </mat-radio-group>
+                          </ng-container>
+                        </ng-container>
+                      </ng-container>
+                    </div>
+                  </mat-expansion-panel>
+              </div>
+            </ng-container>
+            <ng-container *ngIf="selectedIndex === 3">
+              <div class="dynamic-fields-container scroll-area">
+                <span class="view-details-title">View Details</span>
+              </div>  
+            </ng-container>
+          </mat-tab>
+        </mat-tab-group>
+      </div>
+      <!-- Footer -->
+    </div>
+    <div class="footer-container">
+      <div class="footer-button">
+          <AeSButton
+            [MLMKey]="'Draft'"
+            type="submit"
+            class="draftBtn"
+            [size]="20"
+            [Value]="''"
+            [Tooltip]="'Draft'"
+            (OnClick)="nextOnClick($event)"
+            [disabled]="false"
+          >
+          </AeSButton>
+          <AeSButton
+            [MLMKey]="'Send for approval'"
+            type="button"
+            class="BtnFilter"
+            [size]="20"
+            [Value]="''"
+            [Tooltip]="'Send for approval'"
+            (OnClick)="submitGoalOnClick($event)"
+          >
+          </AeSButton>
+      </div>
+    </div>
+  </div>

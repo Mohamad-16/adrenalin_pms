@@ -1,0 +1,9 @@
+{    
+    "API_URL": "https://maxsandbox1.myadrenalin.com/",
+    "MASTERS_URL":"https://maxsandbox1.myadrenalin.com/MASTERS/",	    
+    "ExitURL": "https://maxsandbox1.myadrenalin.com/AdrenalinMAX/" ,
+    "MAXCORE_API_URL": "https://maxsandbox1.myadrenalin.com/CORE/" ,   
+    "MAX_AFD_URL":"https://maxsandbox1.myadrenalin.com/FORMBUILDER/",
+    "AI_NAVI_API_URL":"https://maxsandbox1.myadrenalin.com/PF/",
+    "ADRENALIN_BASE_APPURL":"https://maxsandbox1.myadrenalin.com/Adrenalin/" 
+}

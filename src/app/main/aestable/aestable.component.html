@@ -1,0 +1,708 @@
+<table
+  style="width: 100%"
+  mat-table
+  [dataSource]="dataSource"
+  class="aes-table-appraisal"
+  multiTemplateDataRows
+>
+  <!-- Expand Column -->
+  <ng-container matColumnDef="expand">
+    <th mat-header-cell *matHeaderCellDef style="width: 1.5rem; min-width: 1.5rem;"></th>
+    <td mat-cell *matCellDef="let element" style="width: 1.5rem; min-width: 1.5rem;" class="cursor-pointer">
+      <button class="round-arrow-btn" (click)="element.expanded = !element.expanded">
+        <mat-icon>
+          {{ element.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+        </mat-icon>
+      </button>
+    </td>
+  </ng-container>
+
+  <!-- Dynamic Columns -->
+  <ng-container *ngFor="let column of columnsConfig; let j = index; last as isLast" [matColumnDef]="column.key">
+    <th mat-header-cell *matHeaderCellDef [style.width]="column.width" [style.min-width]="column.width" [style.max-width]="column.width" [class.end-heading]="column.key === 'icon'">
+      <div [class.end-heading]="isLast">{{ column.label }}</div>
+    </th>
+    <td mat-cell *matCellDef="let element; let rowIndex = index" [style.width]="column.width" [style.min-width]="column.width" [style.max-width]="column.width" class="body-table-row">
+      <ng-container [ngSwitch]="column.type">
+        <!-- Text Type -->
+        <ng-container *ngSwitchCase="'text'">
+          <span *ngIf="column.key === columnsConfig[0].key" (click)="element.expanded = !element.expanded" class="cursor-pointer">
+            {{ formatCellValue(element, column.key) }}
+          </span>
+          <span *ngIf="column.key !== columnsConfig[0].key">
+            {{ formatCellValue(element, column.key) }}
+          </span>
+        </ng-container>
+
+        <!-- Checkbox Type -->
+        <ng-container *ngSwitchCase="'checkbox'">
+          <AeSRadioButtonList
+            [Value]="element[column.key]"
+            (ValueChange)="updateTrackingStatus(element, $event)"
+            [DataSource]="getTrackingStatusOptions()"
+            [TextField]="'text'"
+            [ValueField]="'value'"
+            [Orientation]="'horizontal'"
+            class="custom-radio-button"
+          ></AeSRadioButtonList>
+        </ng-container>
+
+        <!-- Dropdown Type -->
+        <ng-container *ngSwitchCase="'dropdown'">
+          <AeSDropDownList
+            [Value]="element[column.key]"
+            (ValueChange)="updateGoalRating(element, $event)"
+            [TextField]="'text'"
+            [ValueField]="'value'"
+            [DataSource]="getDropdownData(column.key)"
+            class="aes-dropdown"
+          ></AeSDropDownList>
+        </ng-container>
+
+        <!-- Dropdown or Checkbox Type -->
+        <ng-container *ngSwitchCase="'dropdownOrCheckbox'">
+          <!-- Show checkbox if trackingField is 'checkbox' -->
+          <AeSRadioButtonList
+            *ngIf="element.trackingField === 'checkbox'"
+            [Value]="element[column.key]"
+            (ValueChange)="updateTrackingStatus(element, $event)"
+            [DataSource]="getTrackingStatusOptions()"
+            [TextField]="'text'"
+            [ValueField]="'value'"
+            [Orientation]="'horizontal'"
+            class="custom-radio-button"
+          ></AeSRadioButtonList>
+
+          <!-- Show dropdown if trackingField is 'dropdown' -->
+          <AeSDropDownList
+            *ngIf="element.trackingField === 'dropdown'"
+            [Value]="element[column.key]"
+            (ValueChange)="updateGoalRating(element, $event)"
+            [TextField]="'text'"
+            [ValueField]="'value'"
+            [DataSource]="trackingStatusList"
+            class="aes-dropdown"
+          ></AeSDropDownList>
+        </ng-container>
+
+        <!-- Input Type --> 
+        <ng-container *ngSwitchCase="'input'">
+          <AeSTextBox
+            [Value]="element[column.key]"
+            (ValueChange)="updateInputValue(element, $event, rowIndex)"
+            [placeholder]="column.placeholder"
+            [MaxLength]="500"
+            class="aes-textbox"
+          ></AeSTextBox>
+        </ng-container>
+
+        <!-- Icon Type -->
+        <ng-container *ngSwitchCase="'icon'">
+          <button mat-icon-button 
+              class="center-icon"
+              (click)="onIconClick($event, element, column.key, rowIndex, j)"
+              [matTooltip]="!isAttach ? element[column.key].fileName : ''"
+              matTooltipPosition="above">
+            <img [src]="isAttach ? element[column.key].icon : element[column.key].attachIcon" class="info-icon" alt="icon" />
+            <input
+              #fileInput
+              type="file"
+              [accept]="allowedFormats.join(',')"
+              style="display: none"
+              (change)="onFileChange($event, element, column.key, rowIndex, j)"
+            />
+          </button>
+        </ng-container>
+      </ng-container>
+    </td>
+  </ng-container>
+
+  <!-- Expanded Content Column -->
+  <ng-container matColumnDef="expandedDetail">
+    <td
+      mat-cell
+      *matCellDef="let element"
+      [attr.colspan]="columnsConfig.length + 1"
+      class="expanded-detail-cell"
+    >
+      <div *ngIf="element.accordionBody.tabName === 'Goals'"
+        class="element-detail"
+        [@detailExpand]="element.expanded ? 'expanded' : 'collapsed'"
+        >
+        <div class="table-start-container" *ngIf="element.expanded">
+          <div class="table-container-head">
+              <div class="table-head">
+              Goal Description
+              </div>
+              <div class="table-body">
+              {{ element.accordionBody.goalDescription || '-' }}
+            </div>
+          </div>
+          <ng-container *ngIf="!element.accordionBody.yearlyApproval">
+            <div class="table-container-body">
+              <div class="table-row">
+                <div class="table-head" *ngFor="let item of [
+                  {title: 'Success measure comment'},
+                  {title: 'Success measure Details'},
+                  {title: 'Start date'},
+                  {title: 'BSC Perspective'},
+                  {title: 'Target'},
+                  {title: 'Target Type'}
+                ]; last as isLast;" [class.end-not-border]="!isLast">
+                  {{ item.title }}
+                </div>
+              </div>
+                <div class="table-row">
+                <div class="table-body" *ngFor="let item of [
+                  {description: element.accordionBody.successMeasure || '-'},
+                  {description: element.accordionBody.successMeasureDetails || '-'},
+                  {description: element.accordionBody.startDate || '-'},
+                  {description: element.accordionBody.BSCPerspective || '-'},
+                  {description: element.accordionBody.target || '-'},
+                  {description: element.accordionBody.targetType || '-'}
+                ]; last as isLast;" [class.end-not-border]="!isLast">
+                  {{ item.description }}
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="element.accordionBody.yearlyApproval">
+            <div class="table-container-body">
+              <div class="table-row-five-col">
+                <div class="table-head" *ngFor="let item of [
+                  {title: 'Success measure comment'},
+                  {title: 'Success measure Details'},
+                  {title: 'Start date'},
+                  {title: 'BSC Perspective'},
+                  {title: 'Target'},
+                ]; last as isLast;" [class.end-not-border]="!isLast">
+                  {{ item.title }}
+                </div>
+              </div>
+                <div class="table-row-five-col">
+                <div class="table-body" *ngFor="let item of [
+                  {description: element.accordionBody.successMeasure || '-'},
+                  {description: element.accordionBody.successMeasureDetails || '-'},
+                  {description: element.accordionBody.startDate || '-'},
+                  {description: element.accordionBody.BSCPerspective || '-'},
+                  {description: element.accordionBody.target || '-'},
+                ]; last as isLast;" [class.end-not-border]="!isLast">
+                  {{ item.description }}
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <div class="view-button-container" *ngIf="element.accordionBody.midReview && element.accordionBody.isMilestone">
+            <button
+              *ngIf="!element.showViewMore"
+              mat-button
+              (click)="element.showViewMore = true"
+              class="view-more-btn"
+            >
+              View More
+            </button>
+          </div>
+
+          <div class="view-button-container" *ngIf="!element.accordionBody.midReview">
+            <button
+              *ngIf="!element.showViewMore"
+              mat-button
+              (click)="element.showViewMore = true"
+              class="view-more-btn"
+            >
+              View More
+            </button>
+          </div>
+
+          <div *ngIf="element.showViewMore" class="view-more-accordion">
+            <!-- Measures & Milestones -->
+            <mat-expansion-panel #milestonePanel [expanded]="true" *ngIf="element.accordionBody.isMilestone">
+              <mat-expansion-panel-header class="view-more-accordion-header">
+                <button
+                  class="round-arrow-btn"
+                  (click)="$event.stopPropagation(); milestonePanel.toggle()"
+                  style="margin-right: 1rem;"
+                >
+                  <mat-icon>
+                    {{ milestonePanel.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+                  </mat-icon>
+                </button>
+                <span style="font-weight: 600; font-size: 1rem;">
+                  Measures & Milestones
+                </span>
+              </mat-expansion-panel-header>
+              <ng-template matExpansionPanelContent>
+                <!-- Milestone 1 -->
+                <div class="milestone-title">Milestone 1</div>
+                <div class="table-container-head">
+                  <div class="table-head">Description</div>
+                  <div class="table-body">{{element.accordionBody.milestoneData.M1description || '-'}}</div>
+                </div>
+                <div class="table-container-body">
+                  <div class="table-row-four-col">
+                    <div class="table-head" *ngFor="let item of [
+                      {title: 'Milestone'},
+                      {title: 'Completion Date'},
+                      {title: 'Status'},
+                      {title: 'Completed'},
+                    ]; last as isLast;" [class.end-not-border]="!isLast">
+                      {{ item.title }}
+                    </div>
+                  </div>
+                  <div class="table-row-four-col">
+                    <div class="table-body" *ngFor="let item of [
+                      {description: element.accordionBody.milestoneData.M1Date || '-'},
+                      {description: element.accordionBody.milestoneData.M1CompletedDate || '-'},
+                      {description: element.accordionBody.milestoneData.M1Status || '-'},
+                      {description: 'radioBtn'}
+                    ]; last as isLast;" [class.end-not-border]="!isLast">
+                      <ng-container *ngIf="item.description === 'radioBtn'">
+                        <mat-radio-group [(ngModel)]="element.accordionBody.milestoneData.M1Radio" class="custom-table-radio">
+                          <mat-radio-button [value]="true">Yes</mat-radio-button>
+                          <mat-radio-button [value]="false">No</mat-radio-button>
+                        </mat-radio-group>
+                      </ng-container>
+                      <ng-container *ngIf="item.description !== 'radioBtn'">
+                        {{ item.description }}
+                      </ng-container>
+                    </div>
+                  </div>
+                </div>
+                <div class="milestone-feedback">
+                  <AeSTextBox
+                    [Value]="element.accordionBody.milestoneData.M1Feedback"
+                    (ValueChange)="element.accordionBody.milestoneData.M1Feedback = $event"
+                    [MaxLength]="1000"
+                    [MLMKey]="'Critical Incidence'"
+                    placeholder="Critical Incidence"
+                    class="aes-textbox-performance"
+                  ></AeSTextBox>
+                </div>
+
+                <!-- Milestone 2 -->
+                <div class="milestone-title">Milestone 2</div>
+                <div class="table-container-head">
+                  <div class="table-head">Description</div>
+                  <div class="table-body">{{element.accordionBody.milestoneData.M2description || '-'}}</div>
+                </div>
+                <div class="table-container-body">
+                  <div class="table-row-four-col">
+                    <div class="table-head" *ngFor="let item of [
+                      {title: 'Milestone'},
+                      {title: 'Completion Date'},
+                      {title: 'Status'},
+                      {title: 'Completed'},
+                    ]; last as isLast;" [class.end-not-border]="!isLast">
+                      {{ item.title }}
+                    </div>
+                  </div>
+                  <div class="table-row-four-col">
+                    <div class="table-body" *ngFor="let item of [
+                      {description: element.accordionBody.milestoneData.M3Date || '-'},
+                      {description: element.accordionBody.milestoneData.M3CompletedDate || '-'},
+                      {description: element.accordionBody.milestoneData.M3Status || '-'},
+                      {description: 'radioBtn'}
+                    ]; last as isLast;" [class.end-not-border]="!isLast">
+                      <ng-container *ngIf="item.description === 'radioBtn'">
+                        <mat-radio-group [(ngModel)]="element.accordionBody.milestoneData.M2Radio" class="custom-table-radio">
+                          <mat-radio-button [value]="true">Yes</mat-radio-button>
+                          <mat-radio-button [value]="false">No</mat-radio-button>
+                        </mat-radio-group>
+                      </ng-container>
+                      <ng-container *ngIf="item.description !== 'radioBtn'">
+                        {{ item.description }}
+                      </ng-container>
+                    </div>
+                  </div>
+                </div>
+                <div class="milestone-feedback">
+                  <AeSTextBox
+                    [Value]="element.accordionBody.milestoneData.M2Feedback"
+                    (ValueChange)="element.accordionBody.milestoneData.M2Feedback = $event"
+                    [MaxLength]="1000"
+                    [MLMKey]="'Critical Incidence'"
+                    placeholder="Critical Incidence"
+                    class="aes-textbox-performance"
+                  ></AeSTextBox>
+                </div>
+
+                <!-- Milestone 3 -->
+                <div class="milestone-title">Milestone 3</div>
+                <div class="table-container-head">
+                  <div class="table-head">Description</div>
+                  <div class="table-body">{{element.accordionBody.milestoneData.M3description || '-'}}</div>
+                </div>
+                <div class="table-container-body">
+                  <div class="table-row-four-col">
+                    <div class="table-head" *ngFor="let item of [
+                      {title: 'Milestone'},
+                      {title: 'Completion Date'},
+                      {title: 'Status'},
+                      {title: 'Completed'},
+                    ]; last as isLast;" [class.end-not-border]="!isLast">
+                      {{ item.title }}
+                    </div>
+                  </div>
+                  <div class="table-row-four-col">
+                    <div class="table-body" *ngFor="let item of [
+                      {description: element.accordionBody.milestoneData.M2Date || '-'},
+                      {description: element.accordionBody.milestoneData.M2CompletedDate || '-'},
+                      {description: element.accordionBody.milestoneData.M2Status || '-'},
+                      {description: 'radioBtn'}
+                    ]; last as isLast;" [class.end-not-border]="!isLast">
+                      <ng-container *ngIf="item.description === 'radioBtn'">
+                        <mat-radio-group [(ngModel)]="element.accordionBody.milestoneData.M3Radio" class="custom-table-radio">
+                          <mat-radio-button [value]="true">Yes</mat-radio-button>
+                          <mat-radio-button [value]="false">No</mat-radio-button>
+                        </mat-radio-group>
+                      </ng-container>
+                      <ng-container *ngIf="item.description !== 'radioBtn'">
+                        {{ item.description }}
+                      </ng-container>
+                    </div>
+                  </div>
+                </div>
+                <div class="milestone-feedback-top">
+                  <AeSTextBox
+                    [Value]="element.accordionBody.milestoneData.M3Feedback"
+                    (ValueChange)="element.accordionBody.milestoneData.M3Feedback = $event"
+                    [MaxLength]="1000"
+                    [MLMKey]="'Critical Incidence'"
+                    placeholder="Critical Incidence"
+                    class="aes-textbox-performance"
+                  ></AeSTextBox>
+                </div>
+              </ng-template>
+            </mat-expansion-panel>
+
+            <!-- Overall Score Details -->
+            <ng-container *ngIf="!element.accordionBody.midReview">
+              <mat-expansion-panel #scorePanel [expanded]="true">
+                <mat-expansion-panel-header class="view-more-accordion-header">
+                  <button
+                    class="round-arrow-btn"
+                    (click)="$event.stopPropagation(); scorePanel.toggle()"
+                    style="margin-right: 1rem;"
+                  >
+                    <mat-icon>
+                      {{ scorePanel.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+                    </mat-icon>
+                  </button>
+                  <span style="font-weight: 600; font-size: 1rem;">
+                    Overall Score Details
+                  </span>
+                </mat-expansion-panel-header>
+                <ng-template matExpansionPanelContent>
+                  <div class="table-container-body-single-col">
+                    <div class="table-row-four-col">
+                      <div class="table-head" *ngFor="let item of [
+                        {title: 'Workflow Level'},
+                        {title: 'Goal Overall Score'},
+                        {title: '-'},
+                        {title: 'Overall Rating'},
+                      ]; last as isLast;" [class.end-not-border]="!isLast">
+                        {{ item.title }}
+                      </div>
+                    </div>
+                    <div class="table-row-four-col">
+                      <div class="table-body" *ngFor="let item of [
+                        {description: element.accordionBody.workflowLevel || '-'},
+                        {description: element.accordionBody.goalOverallScore || '-'},
+                        {description: element.accordionBody.rating || '-'},
+                        {description: element.accordionBody.overallRating || '-'}
+                      ]; last as isLast;" [class.end-not-border]="!isLast">
+                        {{ item.description }}
+                      </div>
+                    </div>
+                  </div>
+                </ng-template>
+              </mat-expansion-panel>
+            </ng-container>
+            
+            <!-- Comment History -->
+            <ng-container *ngIf="element.accordionBody.yearlyApproval">
+              <mat-expansion-panel #commentHistoryPanel [expanded]="true">
+                <mat-expansion-panel-header class="view-more-accordion-header">
+                  <button
+                    class="round-arrow-btn"
+                    (click)="$event.stopPropagation(); commentHistoryPanel.toggle()"
+                    style="margin-right: 1rem;"
+                  >
+                    <mat-icon>
+                      {{ commentHistoryPanel.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+                    </mat-icon>
+                  </button>
+                  <span style="font-weight: 600; font-size: 1rem;">
+                    Comment History
+                  </span>
+                </mat-expansion-panel-header>
+                <ng-template matExpansionPanelContent>
+                  <div class="table-container-head">
+                    <div class="table-head">Employee</div>
+                    <div class="table-body">{{element.accordionBody.employee || '-'}}</div>
+                  </div>
+                  <div class="table-container-body">
+                    <div class="table-row-four-col">
+                      <div class="table-head" *ngFor="let item of [
+                        {title: 'Evaluation'},
+                        {title: 'Weightage Score'},
+                        {title: 'Actuals'},
+                        {title: 'Workflow Level'},
+                      ]; last as isLast;" [class.end-not-border]="!isLast">
+                        {{ item.title }}
+                      </div>
+                    </div>
+                    <div class="table-row-four-col">
+                      <div class="table-body" *ngFor="let item of [
+                        {description: element.accordionBody.evaluation || '-'},
+                        {description: element.accordionBody.weightageScore || '-'},
+                        {description: element.accordionBody.actuals || '-'},
+                        {description: element.accordionBody.CommentWorkflowLevel || '-'}
+                      ]; last as isLast;" [class.end-not-border]="!isLast">
+                          {{ item.description }}
+                      </div>
+                    </div>
+                  </div>
+                </ng-template>
+              </mat-expansion-panel>
+            </ng-container>
+
+            <!-- Performance Appraisal -->
+            <ng-container *ngIf="!element.accordionBody.yearlyApproval && !element.accordionBody.midReview">
+              <mat-expansion-panel #appraisalPanel [expanded]="true">
+                <mat-expansion-panel-header class="view-more-accordion-header">
+                  <button
+                    class="round-arrow-btn"
+                    (click)="$event.stopPropagation(); appraisalPanel.toggle()"
+                    style="margin-right: 1rem;"
+                  >
+                    <mat-icon>
+                      {{ appraisalPanel.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+                    </mat-icon>
+                  </button>
+                  <span style="font-weight: 600; font-size: 1rem;">
+                    Performance Appraisal
+                  </span>
+                </mat-expansion-panel-header>
+                <ng-template matExpansionPanelContent>
+                  <div class="performance-grid">
+                    <ng-container *ngFor="let field of element.accordionBody.performanceFields; let i = index">
+                      <AeSTextBox
+                        [Value]="''"
+                        [placeholder]="field.placeholder"
+                        (ValueChange)="onPerformanceFieldChange($event, field.key)"
+                        [MaxLength]="1000"
+                        [MLMKey]="field.placeholder"
+                        class="aes-textbox-performance"
+                      ></AeSTextBox>
+                    </ng-container>
+                  </div>
+                </ng-template>
+              </mat-expansion-panel>
+            </ng-container>
+
+            <!-- Yearly Approval Performance Appraisal -->
+             <ng-container *ngIf="element.accordionBody.yearlyApproval">
+              <mat-expansion-panel #yearlyPanel [expanded]="true">
+                <mat-expansion-panel-header class="view-more-accordion-header">
+                  <button
+                    class="round-arrow-btn"
+                    (click)="$event.stopPropagation(); yearlyPanel.toggle()"
+                    style="margin-right: 1rem;"
+                  >
+                    <mat-icon>
+                      {{ yearlyPanel.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+                    </mat-icon>
+                  </button>
+                  <span style="font-weight: 600; font-size: 1rem;">
+                    Performance Appraisal
+                  </span>
+                </mat-expansion-panel-header>
+                <ng-template matExpansionPanelContent>
+                  <div class="performance-grid">
+                    <ng-container *ngFor="let field of element.accordionBody.performanceFields; let i = index">
+                      <ng-container *ngIf="field.type === 'text'">
+                        <AeSTextBox
+                          [Value]="field.key"
+                          [placeholder]="field.placeholder"
+                          (ValueChange)="onPerformanceFieldChange($event, field.key)"
+                          [MaxLength]="1000"
+                          [MLMKey]="field.placeholder"
+                          class="aes-textbox-performance"
+                        ></AeSTextBox>
+                      </ng-container>
+                      <ng-container *ngIf="field.type === 'dropdown'">
+                        <AeSDropDownList
+                          [Value]="field.key"
+                          (ValueChange)="onPerformanceFieldChange(element, $event)"
+                          [TextField]="'text'"
+                          [ValueField]="'value'"
+                          [DataSource]="getDropdownData(field.key)"
+                          class="aes-dropdown-performance"
+                        ></AeSDropDownList>
+                      </ng-container>
+                    </ng-container>
+                  </div>
+                </ng-template>
+              </mat-expansion-panel>
+             </ng-container>
+          </div>
+
+          <div *ngIf="element.showViewMore" class="view-button-container">
+            <button
+              mat-button
+              (click)="element.showViewMore = false"
+              class="view-more-btn"
+            >
+              View Less
+            </button>
+          </div>
+        </div>
+      </div>
+
+
+
+      <div *ngIf="element.accordionBody.tabName === 'Competencies'"
+        class="element-detail"
+        [@detailExpand]="element.expanded ? 'expanded' : 'collapsed'"
+        >
+        <div class="table-start-container" *ngIf="element.expanded">
+          <div class="table-container-head-single-col">
+              <div class="table-head">
+              Competency Statement :
+              </div>
+              <div class="table-body">
+              {{ element.accordionBody.competencyStatement || '-' }}
+            </div>
+          </div>
+          <div class="view-button-container">
+            <button
+              *ngIf="!element.showViewMore"
+              mat-button
+              (click)="element.showViewMore = true"
+              class="view-more-btn"
+            >
+              View More
+            </button>
+          </div>
+
+          <div *ngIf="element.showViewMore" class="view-more-accordion">
+            <mat-expansion-panel #scorePanel [expanded]="true">
+              <mat-expansion-panel-header class="view-more-accordion-header">
+                <button
+                  class="round-arrow-btn"
+                  (click)="$event.stopPropagation(); scorePanel.toggle()"
+                  style="margin-right: 1rem;"
+                >
+                  <mat-icon>
+                    {{ scorePanel.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+                  </mat-icon>
+                </button>
+                <span style="font-weight: 600; font-size: 1rem;">
+                  Overall Score Details
+                </span>
+              </mat-expansion-panel-header>
+              <ng-template matExpansionPanelContent>
+                <div class="table-container-body-single-col">
+                  <div class="table-row-four-col">
+                    <div class="table-head" *ngFor="let item of [
+                      {title: 'Workflow Level'},
+                      {title: 'Goal Overall Score'},
+                      {title: '-'},
+                      {title: 'Overall Rating'},
+                    ]; last as isLast;" [class.end-not-border]="!isLast">
+                      {{ item.title }}
+                    </div>
+                  </div>
+                  <div class="table-row-four-col">
+                    <div class="table-body" *ngFor="let item of [
+                      {description: element.accordionBody.workflowLevel || '-'},
+                      {description: element.accordionBody.goalOverallScore || '-'},
+                      {description: element.accordionBody.rating || '-'},
+                      {description: element.accordionBody.overallRating || '-'}
+                    ]; last as isLast;" [class.end-not-border]="!isLast">
+                      {{ item.description }}
+                    </div>
+                  </div>
+                </div>
+              </ng-template>
+            </mat-expansion-panel>
+            <!-- Comment History -->
+            <ng-container *ngIf="element.yearlyApproval">
+              <mat-expansion-panel #commentHistoryPanel [expanded]="true">
+                <mat-expansion-panel-header class="view-more-accordion-header">
+                  <button
+                    class="round-arrow-btn"
+                    (click)="$event.stopPropagation(); commentHistoryPanel.toggle()"
+                    style="margin-right: 1rem;"
+                  >
+                    <mat-icon>
+                      {{ commentHistoryPanel.expanded ? "arrow_drop_up" : "arrow_drop_down" }}
+                    </mat-icon>
+                  </button>
+                  <span style="font-weight: 600; font-size: 1rem;">
+                    Comment History
+                  </span>
+                </mat-expansion-panel-header>
+                <ng-template matExpansionPanelContent>
+                  <div class="table-container-head">
+                    <div class="table-head">Employee</div>
+                    <div class="table-body">{{element.accordionBody.employee || '-'}}</div>
+                  </div>
+                  <div class="table-container-body">
+                    <div class="table-row-four-col">
+                      <div class="table-head" *ngFor="let item of [
+                        {title: 'Evaluation'},
+                        {title: 'Weightage Score'},
+                        {title: 'Actuals'},
+                        {title: 'Workflow Level'},
+                      ]; last as isLast;" [class.end-not-border]="!isLast">
+                        {{ item.title }}
+                      </div>
+                    </div>
+                    <div class="table-row-four-col">
+                      <div class="table-body" *ngFor="let item of [
+                        {description: element.accordionBody.evaluation || '-'},
+                        {description: element.accordionBody.weightageScore || '-'},
+                        {description: element.accordionBody.actuals || '-'},
+                        {description: element.accordionBody.CommentWorkflowLevel || '-'}
+                      ]; last as isLast;" [class.end-not-border]="!isLast">
+                          {{ item.description }}
+                      </div>
+                    </div>
+                  </div>
+                </ng-template>
+              </mat-expansion-panel>
+            </ng-container>
+          </div>
+
+
+          <div *ngIf="element.showViewMore" class="view-button-container">
+            <button
+              mat-button
+              (click)="element.showViewMore = false"
+              class="view-more-btn"
+            >
+              View Less
+            </button>
+          </div>
+        </div>
+      </div>
+    </td>
+  </ng-container>
+
+  <tr mat-header-row *matHeaderRowDef="['expand'].concat(displayedColumnKeys)"></tr>
+  <tr
+    mat-row
+    *matRowDef="let element; let rowIndex = index; columns: ['expand'].concat(displayedColumnKeys)"
+    [class.expanded-row]="element.expanded"
+  ></tr>
+  <tr
+    mat-row
+    *matRowDef="let row; columns: ['expandedDetail']"
+    class="detail-row"
+    [@detailExpand]="row.expanded ? 'expanded' : 'collapsed'"
+  ></tr>
+</table>
