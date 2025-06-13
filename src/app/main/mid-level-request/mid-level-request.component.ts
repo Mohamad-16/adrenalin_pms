@@ -122,7 +122,7 @@ export class MidLevelRequestComponent implements OnInit {
       },
     ]
   }
-  USER_TOKEN!: string;
+  USER_TOKEN: string = "CeSE0lgXrB+lK2hP7HD41OwQMiTHgl/kQp8H1zXNUNmNwyN2o6zgNytbs6iP81Ah9r/4QDVnF+oX1fEylUAHwzRP5CgrDUibmT8DtV0Dz297LjFZDaqZuPtQHIdV9T6B6XGBi6JMlWhg+atdCxsOiIxb4z2mj8gEU8P/QScaBBQSYXguUDSk/K6TzI2FCQ2M+ayu+OpmpW30p5nM8nY4hnOqdExi3+PtEBjr+7H/Gnd5sjm4jPyW6ChkW/2BQ4LlPDnbrOvnP1wv7OZc/6X5trksE8j3Q0dIcsUWwZw5tL4UDQRpW0qYYLG2PyB3X2+pYjp6TGFDyKqce5x9xYSBA6bbpnI2qkWi/C9TQiyYSpGsi4R+Sgr+DJ9mLdXO535BXWu3swh5YF1ySvOvgfyDT6Gjxd8IP9LnqvrSeUSPnqE7Psx3mU++sEn8pmrqZnw6Yd9XQiWR8wc6MZqitXBVL/j2OXaDhiRkDArw9q67nO3idA6X4xd9u4+vQCna58AV4WBYtC7US7YQK9IBxKs/2mlnh6N6Y5VxJHfPCz+B/9brvYbEoRRf5/E10yqOY0khumELNPAncyDm7FT3IOSH8IFQSgO7mh620UppPFvwoq2xiO7sSNkGRmWOQHkeJCMeiVR124dktPRAQPvI6xMiBf80KZg1g59rWoJSoxHQ3Puh9WjfspE1zUXxBtF8v/QU";
   FormCode = "PACE_00_00_04";
 
   dataListMidReview: MidReviewData[] = [];
@@ -134,7 +134,6 @@ export class MidLevelRequestComponent implements OnInit {
 
   ) {
      this.tabs[1].hide = true;
-     this.getMonthlyRequest();
   }
 
   ngOnInit(): void {
@@ -161,7 +160,7 @@ export class MidLevelRequestComponent implements OnInit {
 
   GetApiUrl() {
     this.Service.GetApiUrl().subscribe(data => {
-      this.USER_TOKEN = this.Service.GenerateToken();
+      // this.USER_TOKEN = this.Service.GenerateToken();
       this.Service.CORE_API_URL = data.CORE_API_URL;
       this.Service.API_URL = data.API_URL;
       this.Service.MASTERS_URL = data.MASTERS_URL;
@@ -170,6 +169,7 @@ export class MidLevelRequestComponent implements OnInit {
       this.Service.APPROVAL_URL = data.APPROVAL_URL;
       console.log('data', data);
       this.GetMLMLabel();
+     this.getMonthlyRequest();
     },
       err => {
         console.log('error: ', err);
@@ -203,13 +203,13 @@ export class MidLevelRequestComponent implements OnInit {
                   }
                 }
               }
-              this.EmployeeeSummaryDetail();
             },
             (error) => {
               console.error('Error in forkJoin:', error);
             }
           );
         }
+        this.EmployeeeSummaryDetail();
       },
       (error) => {
         console.error('Error getting API URL:', error);
@@ -255,7 +255,7 @@ export class MidLevelRequestComponent implements OnInit {
   getMonthlyRequest() {
     const calendarId = '778108854EB1469C';
     const perfReviewSetupId = 'DD72FD8D275C40FD';
-    const token = "CeSE0lgXrB+lK2hP7HD41OwQMiTHgl/kQp8H1zXNUNmNwyN2o6zgNytbs6iP81Ah9r/4QDVnF+oX1fEylUAHwwoFTUjQN8i5BzHdp0n7xrOEhkJ4nSQD+bBmj+dvc9ZHiXNZyMqE0BJ0w53+K6ak6nbVhAm82C3TOklfWuLxxnE+4jiEQnFQ/iHoC/+AYGkiqZKZZc+AB8wcWejmBxs2Wfj2QV8hDmXkpsf0HNi1AQUJ/KGU2c+oplHm0/VfObMWn4PWaaVct7xKTT/lfKdZEMpCF8L9xvZBJfVusIZj+0jKvZ/85qbgdLPKGGmUFmluS4FE9nMilQqFR/nr4l477JYTGenGn1+N/qglCNK3ORlskndECANJYC571uLmy8/mfi3uVpqSYuyxxNmkadinLaA5fexPDAOBhDOYRDWKJv9+5EpQCPytAGPjAOzzX6NH5BSisolTvpLg3sipO4r/cql/QgwdWfvnzNDl22ExkvrYCRWW+Njf6PsTHFe8PORavK9xiPkvOOhtFy0kryg3Sa/kQ73fGR9U20EE1uqgcaccJNp2lz8dzluU0Z196d3BtZMwuF4s+mNMTxDm7TEl0kxz7MNolUynkXmSAt2vge7w7OFcWjFvQQU3xs2E7qTw7hxJ17L/FQvjG9UMVcrz7bFA7LImmAhgAPoptAn5f/2hZb/q6aqNMrWWMibxcQZB";
+    const token = this.USER_TOKEN;
 
     this.goalService.getGoalReview(token, calendarId, perfReviewSetupId).subscribe(
       (res: any) => {
