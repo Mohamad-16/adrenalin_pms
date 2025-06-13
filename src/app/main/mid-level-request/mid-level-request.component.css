@@ -86,6 +86,12 @@
     position: relative;
     height: calc(100vh - 23.5rem);
   }
+
+  @media (min-width: 1280px) and (max-width: 1366px) {
+    .tab-bar-track {
+      height: calc(100vh - 15rem);
+    }
+  }
   
   .tab-bar-track::before {
     content: '';

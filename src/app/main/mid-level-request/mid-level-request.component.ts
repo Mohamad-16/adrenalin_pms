@@ -3,7 +3,7 @@ import { FormControl } from '@angular/forms';
 import { MatAutocompleteTrigger, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatExpansionPanel } from '@angular/material/expansion';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { Observable, of, forkJoin } from 'rxjs';
 import { startWith, map } from 'rxjs/operators';
 import { CommonService } from 'src/app/services/common.service';
 import { GoalService } from 'src/app/services/goal.service';
@@ -122,6 +122,8 @@ export class MidLevelRequestComponent implements OnInit {
       },
     ]
   }
+  USER_TOKEN!: string;
+  FormCode = "PACE_00_00_04";
 
   dataListMidReview: MidReviewData[] = [];
 
@@ -140,6 +142,7 @@ export class MidLevelRequestComponent implements OnInit {
       startWith(''),
       map((value: string) => this._filterEmployees(value))
     );
+    this.GetApiUrl();
   }
 
   ngAfterViewInit() {
@@ -156,6 +159,89 @@ export class MidLevelRequestComponent implements OnInit {
     this.updateInkBar();
   }
 
+  GetApiUrl() {
+    this.Service.GetApiUrl().subscribe(data => {
+      this.USER_TOKEN = this.Service.GenerateToken();
+      this.Service.CORE_API_URL = data.CORE_API_URL;
+      this.Service.API_URL = data.API_URL;
+      this.Service.MASTERS_URL = data.MASTERS_URL;
+      this.Service.MIS_URL = data.MIS_URL;
+      this.Service.Report_URL = data.Report_URL;
+      this.Service.APPROVAL_URL = data.APPROVAL_URL;
+      console.log('data', data);
+      this.GetMLMLabel();
+    },
+      err => {
+        console.log('error: ', err);
+      })
+  }
+
+  GetMLMLabel() {
+    this.Service.GetApiUrl().subscribe(
+      (data) => {
+        this.Service.CORE_API_URL = data.CORE_API_URL;
+        var ModuleCode = [this.FormCode, "CGEN"];
+        let strres1 = this.Service.GetMLM(ModuleCode);
+        let strres2 = this.Service.GetRoleMapMLMkeys(ModuleCode, this.USER_TOKEN);
+        
+        if (strres1 && strres2) {
+          forkJoin([strres1, strres2]).subscribe(
+            (results: any) => {
+              if (results && results[0] && results[1]) {
+                var mlmobj = results[0]["Data"][0];
+                var rolobj = results[1]["Data"][0];
+                if (rolobj) {
+                  for (let index = 0; index < rolobj.length; index++) {
+                    const element = rolobj[index]["MLM_KEY_NEW"]?.split("~")[0];
+                    const splitelement = rolobj[index]["MLM_KEY_NEW"]?.split("~")[1];
+                    if (mlmobj[element]) {
+                      var labl = mlmobj[element];
+                      var spl = labl.split("~");
+                      var splarr = splitelement;
+                      mlmobj[element] = spl[0] + "~" + splarr;
+                    }
+                  }
+                }
+              }
+              this.EmployeeeSummaryDetail();
+            },
+            (error) => {
+              console.error('Error in forkJoin:', error);
+            }
+          );
+        }
+      },
+      (error) => {
+        console.error('Error getting API URL:', error);
+      }
+    );
+  }
+
+  EmployeeeSummaryDetail() {
+    var ParameterDyna = {
+      PostData: {
+        Token: this.USER_TOKEN
+      },
+      Url: this.Service.CORE_API_URL + 'EmployeeInformation/GetEmployeeInformation'
+    }
+    this.Service.PostService(ParameterDyna, (result: any): void => {
+      if (result != null) {
+        if (result.IsValid) {
+          if (result.Data != null && result.Data.length > 0 && result.Data[0].length > 0) {
+            // this.EmployeeInfo = result.Data[0][0];
+            // this.EMP_STAFFID = result.Data[0][0].STAFFID;
+            // this.EMP_NAME = result.Data[0][0].CNAME;
+            // this.DESIGNATION_NAME = result.Data[0][0].DesignationName;
+            // this.DepartmentName = result.Data[0][0].DepartmentName;
+          }
+          if (result.Data != null && result.Data.length > 1 && result.Data[1].length > 0) {
+            // this.EmployeePhoto = result.Data[1][0].URLPATH;
+          }
+        }
+      }
+    });
+  }
+
   updateInkBar() {
     const tabHeader = this.tabGroupRef.nativeElement.querySelector('.mat-tab-header');
     const tabLabels = tabHeader.querySelectorAll('.mat-tab-label');
@@ -169,7 +255,7 @@ export class MidLevelRequestComponent implements OnInit {
   getMonthlyRequest() {
     const calendarId = '778108854EB1469C';
     const perfReviewSetupId = 'DD72FD8D275C40FD';
-    const token = "CeSE0lgXrB+lK2hP7HD41OwQMiTHgl/kQp8H1zXNUNmNwyN2o6zgNytbs6iP81Ah9r/4QDVnF+oX1fEylUAHw+iybBWoOisMW0lVe5VC4UDFgBmwrxYfIonHM9cB6GzUp07WPYZiB2FE0WjNZsWZg54UgfdbtxNnA5SuwaLUxnJMjJLfYl8cVvvmWdZkHdXJ8nvPXhw5IleGhMzOshOt+V/yDBrvFXYFlYJxJYzA0TLWkmOPA+rAmMBVlNKYoM6MuKcpK57M3Cc+vmj/6DPUkCpJVkiIVtSJUVyQXrXpDxl1ueEn2aEo6t3O5bl1eE5K6FdIOsQ3EewSFYTMya40rD7V9aAA8qBjJHPzs2bd7JUojcUvBoDoOc0cAr8gF8zx2Y6RspCMT4s1Z9qd1uZ7PAui5Z2RPLXJrCBNogWUrHexD1evTydCf4Ealka0irGnpQd9NZj+w0bbtksjQ7uodVnWsv2jTPjgnhIdodXHFAV9iqdFX+dp+U6Ycrv1VgsYKOrHtKXKvr9t219i5IUBUfOIQEjQNbZVTKu5/7n/Bamuo+bPkfWEFE5G/TqSbfTOZMyXocssnd7ct6JvU0/drwymDYbEaHsU/QOy1YYZy4PWzACTmiE3s9aUPwki4sgYEL9fHPe8E2wD/437rDFr4LVWLUxgOgKfGxZdzVdqDCAHY7oDAPoTtB9Rc+C9Blm0";
+    const token = "CeSE0lgXrB+lK2hP7HD41OwQMiTHgl/kQp8H1zXNUNmNwyN2o6zgNytbs6iP81Ah9r/4QDVnF+oX1fEylUAHwwoFTUjQN8i5BzHdp0n7xrOEhkJ4nSQD+bBmj+dvc9ZHiXNZyMqE0BJ0w53+K6ak6nbVhAm82C3TOklfWuLxxnE+4jiEQnFQ/iHoC/+AYGkiqZKZZc+AB8wcWejmBxs2Wfj2QV8hDmXkpsf0HNi1AQUJ/KGU2c+oplHm0/VfObMWn4PWaaVct7xKTT/lfKdZEMpCF8L9xvZBJfVusIZj+0jKvZ/85qbgdLPKGGmUFmluS4FE9nMilQqFR/nr4l477JYTGenGn1+N/qglCNK3ORlskndECANJYC571uLmy8/mfi3uVpqSYuyxxNmkadinLaA5fexPDAOBhDOYRDWKJv9+5EpQCPytAGPjAOzzX6NH5BSisolTvpLg3sipO4r/cql/QgwdWfvnzNDl22ExkvrYCRWW+Njf6PsTHFe8PORavK9xiPkvOOhtFy0kryg3Sa/kQ73fGR9U20EE1uqgcaccJNp2lz8dzluU0Z196d3BtZMwuF4s+mNMTxDm7TEl0kxz7MNolUynkXmSAt2vge7w7OFcWjFvQQU3xs2E7qTw7hxJ17L/FQvjG9UMVcrz7bFA7LImmAhgAPoptAn5f/2hZb/q6aqNMrWWMibxcQZB";
 
     this.goalService.getGoalReview(token, calendarId, perfReviewSetupId).subscribe(
       (res: any) => {
@@ -363,3 +449,4 @@ interface MidReviewData {
 
 
 }
+
