@@ -29,4 +29,29 @@ export class GoalService {
     });
     return this.http.post(url, body, { headers });
   }
+  
+  getGoalPendingReview(
+    token: string,
+    queueId: string,
+    empStaffId: string,
+    levelNo: number,
+    seqNo: number,
+    calendarId: string,
+    adhocSeqNo: number
+  ): Observable<any> {
+    const url = this.apiUrl + '/PMS/PerformanceReview/GetGoalPendingReview';
+    const body = {
+      Token: token,
+      QueueId: queueId,
+      EmpStaffId: empStaffId,
+      LevelNo: levelNo,
+      SeqNo: seqNo,
+      CalendarId: calendarId,
+      ADHOCSEQNO: adhocSeqNo
+    };
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json'
+    });
+    return this.http.post(url, body, { headers });
+  }
 } 

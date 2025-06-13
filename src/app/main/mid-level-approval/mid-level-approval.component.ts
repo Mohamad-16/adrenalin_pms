@@ -5,7 +5,18 @@ import { MatExpansionPanel } from '@angular/material/expansion';
 import { Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { startWith, map } from 'rxjs/operators';
+import { CommonService } from 'src/app/services/common.service';
 import { GoalService } from 'src/app/services/goal.service';
+
+interface ConfigData {
+  API_URL: string;
+  MASTERS_URL: string;
+  ExitURL: string;
+  MAXCORE_API_URL: string;
+  MAX_AFD_URL: string;
+  AI_NAVI_API_URL: string;
+  ADRENALIN_BASE_APPURL: string;
+}
 
 @Component({
   selector: 'app-mid-level-approval',
@@ -279,9 +290,12 @@ export class MidLevelApprovalComponent implements OnInit {
     }
   ];
 
+  private configData!: ConfigData;
+
   constructor(
     private router: Router, 
     private goalService: GoalService,
+    private commonService: CommonService,
     private cdr: ChangeDetectorRef
   ) {
      this.pageName = this.router.url.split('/')[1];
@@ -290,6 +304,7 @@ export class MidLevelApprovalComponent implements OnInit {
       this.tabs[1].hide = true;
      }
       this.getMonthlyApproval();
+      this.loadConfig();
   }
 
   ngOnInit(): void {
@@ -323,18 +338,44 @@ export class MidLevelApprovalComponent implements OnInit {
     }
   }
 
+  loadConfig() {
+    this.commonService.GetApijson().subscribe(
+      (config: ConfigData) => {
+        console.log('Config loaded:', config);
+        
+        this.configData = config;
+        
+        if (config.API_URL) {
+          this.commonService.API_URL = config.API_URL;
+        }
+        if (config.MAXCORE_API_URL) {
+          this.commonService.CORE_API_URL = config.MAXCORE_API_URL;
+        }
+      },
+      (error) => {
+        console.error('Error loading config:', error);
+      }
+    );
+  }
 
   getMonthlyApproval() {
-    const calendarId = '6F83D4F2512E4CED';
-    const perfReviewSetupId = '20AD89896B484061';
-    const token = 'sH0rAfUMDH7dKR4P/ToedBczlEbHITw9yAsfdWjbiYJ9Re9dxqAjOweJu26wgxSvTKo/DDQ2RRowx1E+d9TyUI61X9T9h2LEOkY8W23EliP5T2EN/WoGxFfXEk1TjbXEbBbb4c/IjOYGUrd4OOaI9ervIcxGA6jL3PeG8Qaczu0UpXjQslANaCMgt4JzSQ73j95wTmHijH8mM/JdUxX0kg28mvONqdNDkkESf3cLSniwasDV/CijmsawJkfqVUjgA8x/Eo1hv/4xfBRLhVMI5gOg4/OVLcO+FdwFA5wuzqmu6c8yGI2g6vFU5TowAph8zicLlJvvstCpbf54QeK8BJL8zaCPY3bKj071lhejhPOS5M9Odvu00niLiqoPFYAV4iU+EXiGnWkskDxD/zp9FePfYXX8ymbsX646o4/I3WP692QicMMfnzwkNTI8j1TxVYFw7Z751KGMNuUKlWmBWpqu4pHO20J3kAeQcpyzpr/KMSFl0IAE+E9hstN90AxTh0Bs9oQOR3HcBATQco2HtvY/i/cDibXNB/9BmV59zMZ2f/0/fxuJoHya9iXtb3pD';
+    this.commonService.GetApijson().subscribe(
+      (config: any) => {
+        const calendarId = '6F83D4F2512E4CED';
+        const perfReviewSetupId = '20AD89896B484061';
+        const token = 'sH0rAfUMDH7dKR4P/ToedBczlEbHITw9yAsfdWjbiYJ9Re9dxqAjOweJu26wgxSvTKo/DDQ2RRowx1E+d9TyUI61X9T9h2LEOkY8W23EliP5T2EN/WoGxFfXEk1TjbXEbBbb4c/IjOYGUrd4OOaI9ervIcxGA6jL3PeG8Qaczu0UpXjQslANaCMgt4JzSQ73j95wTmHijH8mM/JdUxX0kg28mvONqdNDkkESf3cLSniwasDV/CijmsawJkfqVUjgA8x/Eo1hv/4xfBRLhVMI5gOg4/OVLcO+FdwFA5wuzqmu6c8yGI2g6vFU5TowAph8zicLlJvvstCpbf54QeK8BJL8zaCPY3bKj071lhejhPOS5M9Odvu00niLiqoPFYAV4iU+EXiGnWkskDxD/zp9FePfYXX8ymbsX646o4/I3WP692QicMMfnzwkNTI8j1TxVYFw7Z751KGMNuUKlWmBWpqu4pHO20J3kAeQcpyzpr/KMSFl0IAE+E9hstN90AxTh0Bs9oQOR3HcBATQco2HtvY/i/cDibXNB/9BmV59zMZ2f/0/fxuJoHya9iXtb3pD';
 
-    this.goalService.getGoalReview(token, calendarId, perfReviewSetupId).subscribe(
-      (res: any) => {
-        console.log(res.Data[0][0], 'res');
+        this.goalService.getGoalReview(token, calendarId, perfReviewSetupId).subscribe(
+          (res: any) => {
+            console.log(res.Data[0][0], 'res');
+          },
+          (err:any) => {
+            console.error('API error:', err);
+          }
+        );
       },
-      (err:any) => {
-        console.error('API error:', err);
+      (error) => {
+        console.error('Error loading config:', error);
       }
     );
   }
