@@ -149,148 +149,18 @@ export class MidLevelApprovalComponent implements OnInit {
     }
   ]
 
-  dataListMidReview1 = [
-    {
-      goalName: 'Business Continuity Resilience',
-      bscPerspective: 'Financial',
-      weightage: '25%',
-      target: 'Upward 800 [AMOUNT] [LAKHS] [Upward Goal]',
-      trackingStatus: 'On Track',
-      trackingField:'checkbox',
-      achievement: 'Comments',
-      attachment: {
-        icon: 'assets/icons/attach_file.svg',
-        attachIcon: 'assets/icons/file_04.svg',
-        fileName: '',
-      },
-      accordionBody: {
-        midReview: true,
-        tabName: 'Goals',
-        goalDescription: 'Achieve Adult Nutrition Topline - 8 Cr; ...',
-        successMeasure: '100% 97.1% ...',
-        successMeasureDetails: '-',
-        startDate: '01-Jan-2024',
-        BSCPerspective: 'Financial',
-        target: 'Upward 800 [AMOUNT] [LAKS]',
-        targetType: 'Qualitative',
-        isMilestone: true,
-        milestoneData: {
-          M1description: 'Communication Closure',
-          M1Date: '01-Jan-2024',
-          M1CompletedDate: '01-Dec-2024',
-          M1Status: 'Completed',
-          M1Radio: false,
-          M1Feedback: '',
-          M2description: 'Packaging Closure',
-          M2Date: '01-Jan-2024',
-          M2CompletedDate: '01-Dec-2024',
-          M2Status: 'Completed',
-          M2Radio: false,
-          M2Feedback: '',
-          M3description: 'Product Launch',
-          M3Date: '01-Jan-2024',
-          M3CompletedDate: '01-Dec-2024',
-          M3Status: 'Completed',
-          M3Radio: false,
-          M3Feedback: ''
-        }
-      }
-    },
-    {
-      goalName: 'Brand Health Performance',
-      bscPerspective: 'Financial',
-      weightage: '20%',
-      target: 'Upward 800 [AMOUNT] [LAKHS] [Upward Goal]',
-      trackingStatus: 'On Track',
-      trackingField:'checkbox',
-      achievement: 'Comments',
-      attachment: {
-        icon: 'assets/icons/attach_file.svg',
-        attachIcon: 'assets/icons/file_04.svg',
-        fileName: '',
-      },
-      accordionBody: {
-        midReview: true,
-        tabName: 'Goals',
-        goalDescription: 'Achieve Adult Nutrition Topline - 8 Cr; ...',
-        successMeasure: '100% 97.1% ...',
-        successMeasureDetails: '-',
-        startDate: '01-Jan-2024',
-        BSCPerspective: 'Financial',
-        target: 'Upward 800 [AMOUNT] [LAKS]',
-        targetType: 'Qualitative',
-        isMilestone: true,
-        milestoneData: {
-          M1description: 'Communication Closure',
-          M1Date: '01-Jan-2024',
-          M1CompletedDate: '01-Dec-2024',
-          M1Status: 'Completed',
-          M1Radio: false,
-          M1Feedback: '',
-          M2description: 'Packaging Closure',
-          M2Date: '01-Jan-2024',
-          M2CompletedDate: '01-Dec-2024',
-          M2Status: 'Completed',
-          M2Radio: false,
-          M2Feedback: '',
-          M3description: 'Product Launch',
-          M3Date: '01-Jan-2024',
-          M3CompletedDate: '01-Dec-2024',
-          M3Status: 'Completed',
-          M3Radio: false,
-          M3Feedback: ''
-        }
-      }
-    },
-    {
-      goalName: 'Consumer Centric Innovation',
-      bscPerspective: 'Financial',
-      weightage: '30%',
-      target: 'Upward 800 [AMOUNT] [LAKHS] [Upward Goal]',
-      trackingStatus: 'On Track',
-      trackingField:'checkbox',
-      achievement: 'Comments',
-      attachment: {
-        icon: 'assets/icons/attach_file.svg',
-        attachIcon: 'assets/icons/file_04.svg',
-        fileName: '',
-      },
-      accordionBody: {
-        midReview: true,
-        tabName: 'Goals',
-        goalDescription: 'Achieve Adult Nutrition Topline - 8 Cr; ...',
-        successMeasure: '100% 97.1% ...',
-        successMeasureDetails: '-',
-        startDate: '01-Jan-2024',
-        BSCPerspective: 'Financial',
-        target: 'Upward 800 [AMOUNT] [LAKS]',
-        targetType: 'Qualitative',
-        isMilestone: true,
-        milestoneData: {
-          M1description: 'Communication Closure',
-          M1Date: '01-Jan-2024',
-          M1CompletedDate: '01-Dec-2024',
-          M1Status: 'Completed',
-          M1Radio: false,
-          M1Feedback: '',
-          M2description: 'Packaging Closure',
-          M2Date: '01-Jan-2024',
-          M2CompletedDate: '01-Dec-2024',
-          M2Status: 'Completed',
-          M2Radio: false,
-          M2Feedback: '',
-          M3description: 'Product Launch',
-          M3Date: '01-Jan-2024',
-          M3CompletedDate: '01-Dec-2024',
-          M3Status: 'Completed',
-          M3Radio: false,
-          M3Feedback: ''
-        }
-      }
-    }
-  ];
+  dataListMidReview1: any[] = [];
 
   private configData!: ConfigData;
+  isgoalload: boolean = false;
+
+  // Add missing API parameter properties
+  FLOW_ID: any = null;
+  Staff_Id: any = null;
+  LevelNo: any = null;
+  SeqNo: any = null;
+  CalendarId: any = null;
+  AdhocSeqNo: any = null;
 
   constructor(
     private router: Router, 
@@ -303,8 +173,6 @@ export class MidLevelApprovalComponent implements OnInit {
      if(this.pageName === 'monthly-request' || this.pageName === 'monthly-approval') {
       this.tabs[1].hide = true;
      }
-      this.getMonthlyApproval();
-      this.loadConfig();
   }
 
   ngOnInit(): void {
@@ -312,6 +180,7 @@ export class MidLevelApprovalComponent implements OnInit {
       startWith(''),
       map((value: string) => this._filterEmployees(value))
     );
+    this.loadConfigAndGetApproval();
   }
 
   ngAfterViewInit() {
@@ -338,19 +207,18 @@ export class MidLevelApprovalComponent implements OnInit {
     }
   }
 
-  loadConfig() {
+  loadConfigAndGetApproval() {
     this.commonService.GetApijson().subscribe(
       (config: ConfigData) => {
         console.log('Config loaded:', config);
-        
         this.configData = config;
-        
         if (config.API_URL) {
           this.commonService.API_URL = config.API_URL;
         }
         if (config.MAXCORE_API_URL) {
           this.commonService.CORE_API_URL = config.MAXCORE_API_URL;
         }
+        this.getMonthlyApproval();
       },
       (error) => {
         console.error('Error loading config:', error);
@@ -359,25 +227,75 @@ export class MidLevelApprovalComponent implements OnInit {
   }
 
   getMonthlyApproval() {
-    this.commonService.GetApijson().subscribe(
-      (config: any) => {
-        const calendarId = '6F83D4F2512E4CED';
-        const perfReviewSetupId = '20AD89896B484061';
-        const token = 'sH0rAfUMDH7dKR4P/ToedBczlEbHITw9yAsfdWjbiYJ9Re9dxqAjOweJu26wgxSvTKo/DDQ2RRowx1E+d9TyUI61X9T9h2LEOkY8W23EliP5T2EN/WoGxFfXEk1TjbXEbBbb4c/IjOYGUrd4OOaI9ervIcxGA6jL3PeG8Qaczu0UpXjQslANaCMgt4JzSQ73j95wTmHijH8mM/JdUxX0kg28mvONqdNDkkESf3cLSniwasDV/CijmsawJkfqVUjgA8x/Eo1hv/4xfBRLhVMI5gOg4/OVLcO+FdwFA5wuzqmu6c8yGI2g6vFU5TowAph8zicLlJvvstCpbf54QeK8BJL8zaCPY3bKj071lhejhPOS5M9Odvu00niLiqoPFYAV4iU+EXiGnWkskDxD/zp9FePfYXX8ymbsX646o4/I3WP692QicMMfnzwkNTI8j1TxVYFw7Z751KGMNuUKlWmBWpqu4pHO20J3kAeQcpyzpr/KMSFl0IAE+E9hstN90AxTh0Bs9oQOR3HcBATQco2HtvY/i/cDibXNB/9BmV59zMZ2f/0/fxuJoHya9iXtb3pD';
+    console.log('getMonthlyApproval called');
+    this.isgoalload = false;
+    this.dataListMidReview1 = [];
+    const apiUrl = (this.configData?.API_URL || 'https://maxsandbox1.myadrenalin.com/') + 'PMS/PerformanceReview/GetGoalPendingReview';
+    console.log('API_URL for call:', apiUrl);
 
-        this.goalService.getGoalReview(token, calendarId, perfReviewSetupId).subscribe(
-          (res: any) => {
-            console.log(res.Data[0][0], 'res');
-          },
-          (err:any) => {
-            console.error('API error:', err);
-          }
-        );
+    // Hardcoded API parameters for testing
+    const token = "CeSE0lgXrB+lK2hP7HD41OwQMiTHgl/kQp8H1zXNUNmNwyN2o6zgNytbs6iP81Ah9r/4QDVnF+oX1fEylUAHw5becGhayJosAMHU1pOrlHL8g8mVrBknYmSOUsPn0w1X2oXOpB+2Ky6YH2Pevu1hhkJrNIrLhmcC+TwDAayLBrcEbKQ59q/rUUWIM+mgXf1r6W5jADoDpJt0ADexlV50oz0NgicM0t2x/7O8/3PfQpqPxjXLzBn0P0dfhLr6pz0Y2aJ8mWq95U+2bA2iXhMh88fULN1EPy0BwRNO0evcxmMB9cmdGmVdbRJtBmgRO7HQ9/2BTKp6hmkgMOdXd3XZEt+3cZ2DG/u34ExKL5Fma3cP937GO+obqHgByMDT++TjnzmYfUjutR661fkPow75AS5LYuWVKQSjndzN1C/jNczG0EtSb7f+36DYWVkTC5rGUHhr2pDHWEe/RP9fdi7+ZC/YnrXkBakoDT8N9Th3ojtLeJNop9mNzA0kFQGDB96YzWFQPcnln1JjfM28KjNLEICveWQECmRd639gRtUHdJM/8bfnp0rBZPNTzql9GLiPOV3D3MG0nQhEuETEVEa75e6hk6jJF9xKEJQEqfeqLIGtKHxD2ju0NwjMPuHTmEEXYiLBdChEw1g83peFopRfCNGxTF13bhY1iqOaXuM3OEQ5hPVg1R+Rtv39CESQu3tak+sX46r14Pst3CWeWMi7gNzurfltiv37pqCqbWsnn2A=";
+    const queueId = "0f625eed81314300";
+    const empStaffId = "2305050";
+    const levelNo = 2;
+    const seqNo = 1;
+    const calendarId = "778108854EB1469C";
+    const adhocSeqNo = 0;
+    // Set USER_TOKEN on commonService so PostService check passes
+    this.commonService.USER_TOKEN = token;
+    const ParameterDyna = {
+      PostData: {
+        Token: token,
+        QueueId: queueId,
+        EmpStaffId: empStaffId,
+        LevelNo: levelNo,
+        SeqNo: seqNo,
+        CalendarId: calendarId,
+        ADHOCSEQNO: adhocSeqNo
       },
-      (error) => {
-        console.error('Error loading config:', error);
+      Url: apiUrl
+    };
+    this.commonService.PostService(ParameterDyna, (result: any): void => {
+      console.log('PostService callback reached', result);
+      if (result != null || result != undefined)
+        this.isgoalload = true;
+      if (result.Data != null && result.Data.length > 0) {
+        if (result.Data[0] != null && result.Data[0].length > 0) {
+          // Map API response to table format
+          this.dataListMidReview1 = result.Data[0].map((item: any) => ({
+            goalName: item.GOAL_STATEMENT || '',
+            bscPerspective: item.SUCCESS_MEASURE || '',
+            weightage: item.WEIGHTAGE != null ? item.WEIGHTAGE: '',
+            target: item.UPWARD_DOWNWARDS || item.TARGET || '',
+            trackingStatus: 'On Track', // No direct mapping in sample, leave blank or set as needed
+            trackingField: 'checkbox', // No direct mapping in sample, leave blank or set as needed
+            achievement: item.EMPLOYEE_COMMENT || '',
+            attachment: {
+              icon: 'assets/icons/attach_file.svg',
+              attachIcon: 'assets/icons/file_04.svg',
+              fileName: '', // You can map item.EMP_ATTACHMENT_ID if needed
+            },
+            accordionBody: {
+              midReview: true,
+              tabName: 'Goals',
+              goalDescription: item.GOAL_STATEMENT || '',
+              successMeasure: item.GSS_SUCC_MEASURES_DSC || '',
+              successMeasureDetails: '-',
+              startDate: item.GOAL_START_DATE ? item.GOAL_START_DATE.split('T')[0] : '',
+              BSCPerspective: item.SUCCESS_MEASURE || '',
+              target: item.TARGET || '',
+              targetType: item.CMT_MEASURE_TYPE_NAME || '',
+              isMilestone: false, // Set as needed
+              milestoneData: {}, // Set as needed
+              performanceFields: [] // Set as needed
+            }
+          }));
+          // Dynamically update the Goals tab count
+          this.tabs[0].count = this.dataListMidReview1.length;
+          this.cdr.detectChanges();
+        }
       }
-    );
+    }, this);
   }
 
   formatCellValue(element: any, key: string): any {
